@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>DAD CRM Performance Report Generator</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./style.css?v=100" />
+  <link rel="icon" href="data:,">
+</head>
+<body>
+  <div class="bg-pattern" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="brand-left">
+      <div class="logo-bubble" title="Dar Aldawa">
+        <img src="./assets/dad-logo.png" alt="Dar Aldawa" onerror="this.style.opacity=0" />
+        <div class="logo-fallback" aria-hidden="true"></div>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">Dar Aldawa</div>
+        <div class="brand-sub">Trusted Quality</div>
+      </div>
+    </div>
+
+    <div class="brand-center">
+      <div class="app-title">DAD CRM Performance Report Generator</div>
+      <div class="app-sub">Upload Excel → Dashboard → PPTX / PDF</div>
+    </div>
+
+    <div class="brand-right">
+      <div class="badge-bubble" title="50 Years of Excellence">
+        <img src="./assets/badge-50-years.png" alt="50 Years" onerror="this.style.opacity=0" />
+        <div class="logo-fallback">50</div>
+      </div>
+
+      <button class="icon-btn" id="btnTheme" type="button" title="Toggle Dark/Light" aria-label="Toggle theme">
+        <span class="icon">☾</span>
+      </button>
+
+      <button class="icon-btn" id="btnFocus" type="button" title="Focus mode" aria-label="Toggle focus mode">
+        <span class="icon">▣</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- UPLOAD VIEW -->
+  <main id="view-upload" class="view">
+    <div class="container home-grid">
+      <section class="card card-upload">
+        <div class="card-head">
+          <div>
+            <h1 class="h1">Upload CRM Excel Workbooks</h1>
+            <div class="muted">Upload one or more Excel files (.xlsx / .xlsm / .xls). Data is processed locally in your browser. Pharmacy rows are excluded by default.</div>
+          </div>
+          <div class="pill" id="homeStatusPill">Ready</div>
+        </div>
+
+        <div class="upload-flow">
+          <div class="chip"><span class="chip-dot"></span> Upload</div>
+          <div class="chip"><span class="chip-dot"></span> Filter</div>
+          <div class="chip"><span class="chip-dot"></span> Export</div>
+        </div>
+
+        <div id="dropZone" class="drop-zone" tabindex="0" role="button" aria-label="Upload files">
+          <div class="drop-glow"></div>
+          <div class="drop-content">
+            <div class="drop-icon" aria-hidden="true">⇪</div>
+            <div>
+              <div class="drop-title">Drag &amp; drop Excel files here</div>
+              <div class="drop-sub">or click to browse (.xlsx, .xlsm, .xls — you can select multiple files)</div>
+            </div>
+          </div>
+          <input id="fileInput" type="file" accept=".xlsx,.xlsm,.xls" multiple hidden />
+        </div>
+
+        <div class="upload-actions">
+          <button class="btn btn-ghost" id="btnAddMore" type="button">Add more files</button>
+          <button class="btn btn-ghost" id="btnClearFiles" type="button">Clear</button>
+          <div class="spacer"></div>
+
+          <label class="toggle">
+            <input type="checkbox" id="toggleIncludePharmacyHome" />
+            <span class="toggle-ui"></span>
+            <span class="toggle-label">Include Pharmacy <span class="muted">(default OFF)</span></span>
+          </label>
+
+          <label class="toggle">
+            <input type="checkbox" id="toggleCumulativeHome" />
+            <span class="toggle-ui"></span>
+            <span class="toggle-label">Cumulative up to latest month <span class="muted">(optional)</span></span>
+          </label>
+
+          <button class="btn btn-primary" id="btnGenerate" type="button">
+            <span class="btn-shine"></span>
+            Generate Dashboard
+          </button>
+          <button class="btn btn-secondary" id="btnDemo" type="button">Use Demo Data</button>
+        </div>
+
+        <div class="selected-files">
+          <div class="selected-title">Selected files</div>
+          <ul id="fileList" class="file-list">
+            <li class="muted">No files selected.</li>
+          </ul>
+        </div>
+
+        <div class="note">
+          <span class="tag">Important mapping</span>
+          <span><b>Frequency</b> = Target Visits, <b>Visit Frequency</b> = Actual Visits.</span>
+        </div>
+      </section>
+
+      <section class="card card-defs">
+        <div class="card-head">
+          <div>
+            <h2>What this dashboard calculates <span class="muted">(your definitions)</span></h2>
+            <div class="muted">These match your KPI definitions, including capped achievement and visit-based proper coverage.</div>
+          </div>
+        </div>
+
+        <div class="defs">
+          <ul>
+            <li><b>Coverage %</b> = Customers with <b>Actual Visits ≥ 1</b> during month ÷ Total customers</li>
+            <li><b>Target Achievement % (CAPPED)</b> = <b>SUM( MIN(Actual, Target) )</b> ÷ <b>SUM(Target)</b></li>
+            <li><b>Proper Coverage %</b> = <b>SUM(Target for customers where Actual ≥ Target)</b> ÷ <b>SUM(Target)</b></li>
+            <li><b>Avg daily visits</b> = Total Actual Visits ÷ (Working days × months in scope). Default Working days = 20</li>
+            <li><b>Below visits %</b> = Customers with Actual &lt; Target ÷ Total customers</li>
+            <li><b>Above visits %</b> = Customers with Actual &gt; Target ÷ Total customers</li>
+          </ul>
+        </div>
+
+        <div class="defs-foot">
+          <div class="mini-card">
+            <div class="mini-title">Professional mode</div>
+            <div class="mini-sub muted">Clean visuals, cross-filtered options, PPT export, and chart labels enabled.</div>
+          </div>
+          <div class="mini-card">
+            <div class="mini-title">Privacy</div>
+            <div class="mini-sub muted">All processing is local in your browser (no uploads to any server).</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="footer">
+      <div class="muted">Dar Aldawa — CRM Analytics (Local processing)</div>
+      <div class="muted">Tip: If a workbook has many tabs, the app auto-detects the sheet with CRM-like columns.</div>
+      <div class="muted">Prepared by <span class="signature">Azhar Said</span></div>
+    </footer>
+  </main>
+
+  <!-- DASHBOARD VIEW -->
+  
+  <!-- DASHBOARD VIEW -->
+  <main id="view-dashboard" class="view hidden">
+    <div class="container dash-shell" id="dashShell">
+      <aside class="dash-side" id="dashSide">
+        <div class="side-brand">
+          <div class="side-title">CRM Suite</div>
+          <div class="side-sub muted">Presentation pages</div>
+        </div>
+
+        <nav class="side-nav" id="pageNav" aria-label="Dashboard pages">
+          <button class="side-link active" data-page="overview" type="button">Overview</button>
+          <button class="side-link" data-page="kpis" type="button">KPIs</button>
+          <button class="side-link" data-page="coaching" type="button">Coaching</button>
+          <button class="side-link" data-page="class" type="button">Class</button>
+          <button class="side-link" data-page="specialty" type="button">Specialty</button>
+          <button class="side-link" data-page="breakdowns" type="button">Breakdowns</button>
+</nav>
+
+        <div class="side-insights card" id="insightsCard">
+          <div class="card-head small">
+            <h3>Quick Insights</h3>
+            <div class="muted tiny">Auto-generated from current filters</div>
+          </div>
+          <div class="insight-list">
+            <div class="insight">
+              <div class="insight-k">Top performance</div>
+              <div class="insight-v" id="insightTop">—</div>
+            </div>
+            <div class="insight">
+              <div class="insight-k">Needs attention</div>
+              <div class="insight-v" id="insightLow">—</div>
+            </div>
+            <div class="insight">
+              <div class="insight-k">Focus KPI</div>
+              <div class="insight-v" id="insightFocus">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-footer muted">
+          Signature: <span class="signature">Azhar Said</span>
+        </div>
+      </aside>
+
+      <div class="dash-main">
+        <div class="dash-wrap" id="dashWrap">
+<div class="dash-topbar">
+        <button class="btn btn-ghost" id="btnBack" type="button">← Back</button>
+        <div class="dash-title">
+          <div class="dash-h1">Dashboard</div>
+          <div class="dash-meta muted" id="scopeLine">Scope: —</div>
+        </div>
+        <div class="dash-actions">
+          <button class="btn btn-ghost" id="btnPrint" type="button">Print / Save PDF</button>
+          <button class="btn btn-primary" id="btnExportPptx" type="button"><span class="btn-shine"></span>Export PPTX</button>
+        </div>
+      </div>
+          <section class="card filters dash-filters" id="dashFilters">
+        <div class="filters-grid">
+          <div class="filter">
+            <div class="filter-label">Month(s)</div>
+            <div id="filterMonths" class="filter-host"></div>
+          </div>
+          <div class="filter">
+            <div class="filter-label">Country</div>
+            <div id="filterCountry" class="filter-host"></div>
+          </div>
+          <div class="filter">
+            <div class="filter-label">Team</div>
+            <div id="filterTeam" class="filter-host"></div>
+          </div>
+          <div class="filter">
+            <div class="filter-label">Med Rep</div>
+            <div id="filterRep" class="filter-host"></div>
+          </div>
+          <div class="filter">
+            <div class="filter-label">Specialty</div>
+            <div id="filterSpec" class="filter-host"></div>
+          </div>
+          <div class="filter">
+            <div class="filter-label">Class</div>
+            <div id="filterClass" class="filter-host"></div>
+          </div>
+
+
+          <div class="filter filter-inline">
+            <div class="filter-label">Working days / month</div>
+            <input id="workDays" class="input" type="number" min="1" max="31" step="1" value="20" />
+            <label class="toggle compact">
+              <input type="checkbox" id="toggleIncludePharmacyDash" />
+              <span class="toggle-ui"></span>
+              <span class="toggle-label">Include Pharmacy</span>
+            </label>
+            <label class="toggle compact">
+              <input type="checkbox" id="toggleCumulativeDash" />
+              <span class="toggle-ui"></span>
+              <span class="toggle-label">Cumulative</span>
+            </label>
+          </div>
+        </div>
+      </section>
+          <div class="dash-pages" id="dashPages">
+            <section class="dash-page active" data-page="overview">
+              <div class="page-head">
+                <div>
+                  <div class="page-title">Overview</div>
+                  <div class="page-desc muted">Your KPIs, filters, and executive snapshot — clean and fast.</div>
+                </div>
+              </div>
+
+<section class="kpis-grid" id="kpisGrid"></section>
+            </section>
+
+            <section class="dash-page" data-page="kpis">
+              <div class="page-head">
+                <div>
+                  <div class="page-title">KPIs</div>
+                  <div class="page-desc muted">Executive snapshot KPIs (from CRM Dashboard workbook) — clean, big, and readable.</div>
+                </div>
+              </div>
+              <section class="card summary-panel hidden" id="summaryPanel">
+                <div class="card-head small">
+                  <h3>Executive Snapshot <span class="muted">(CRM Dashboard workbook)</span></h3>
+                  <div class="muted tiny" id="summaryMeta">—</div>
+                </div>
+
+                <div class="summary-grid">
+                  <div class="donut-card"><div class="donut-title">Total KPI’s Achv.</div><div class="donut-wrap"><canvas id="chartSnapTotalKpi"></canvas></div><div class="donut-sub muted" id="snapTotalKpiSub">—</div></div>
+                  <div class="donut-card"><div class="donut-title">Reported Days</div><div class="donut-wrap"><canvas id="chartSnapReportedDays"></canvas></div><div class="donut-sub muted" id="snapReportedDaysSub">—</div></div>
+                  <div class="donut-card"><div class="donut-title">Daily Visit Target Achv.</div><div class="donut-wrap"><canvas id="chartSnapDailyVisitTarget"></canvas></div><div class="donut-sub muted" id="snapDailyVisitTargetSub">—</div></div>
+                  <div class="donut-card"><div class="donut-title">Target Visits Achv.</div><div class="donut-wrap"><canvas id="chartSnapTargetVisits"></canvas></div><div class="donut-sub muted" id="snapTargetVisitsSub">—</div></div>
+                  <div class="donut-card"><div class="donut-title">Coverage</div><div class="donut-wrap"><canvas id="chartSnapCoverage"></canvas></div><div class="donut-sub muted" id="snapCoverageSub">—</div></div>
+                  <div class="donut-card"><div class="donut-title">Proper Coverage</div><div class="donut-wrap"><canvas id="chartSnapProperCoverage"></canvas></div><div class="donut-sub muted" id="snapProperCoverageSub">—</div></div>
+                  <div class="donut-card"><div class="donut-title">Coaching Achv.</div><div class="donut-wrap"><canvas id="chartSnapCoaching"></canvas></div><div class="donut-sub muted" id="snapCoachingSub">—</div></div>
+                </div>
+              </section>
+            </section>
+
+            <section class="dash-page" data-page="coaching">
+              <div class="page-head">
+                <div>
+                  <div class="page-title">Coaching</div>
+                  <div class="page-desc muted">Coaching achievement and supervisor performance — presentation-ready.</div>
+                </div>
+              </div>
+              <section class="card coach-panel hidden" id="coachPanel">
+                <div class="card-head small">
+                  <h3>Coaching & Activity</h3>
+                  <div class="muted tiny" id="coachMeta">—</div>
+                </div>
+
+                <div class="coach-grid">
+                  <div class="sup-card">
+                    <div class="donut-title">Coaching Achievement <span class="muted">(as-is)</span></div>
+                    <div class="donut-wrap"><canvas id="chartCoachingAsIs"></canvas></div>
+                    <div class="donut-sub muted" id="coachAsIsSub">—</div>
+                  </div>
+                  <div class="sup-card">
+                    <div class="donut-title">Avg Daily Visits <span class="muted">(from Dashboard data)</span></div>
+                    <div class="donut-wrap"><canvas id="chartAvgDailyFromDash"></canvas></div>
+                    <div class="donut-sub muted" id="avgDailySub">—</div>
+                  </div>
+                </div>
+
+                <div class="coach-wide">
+                  <div class="card-head small" style="padding:0 0 8px 0;">
+                    <h3 style="margin:0;font-size:14px;">Coaching by Supervisor</h3>
+                    <div class="muted tiny">Coached ÷ Target Coached Visits (from Month tabs pivot)</div>
+                  </div>
+                  <div class="sup-chart"><canvas id="chartSupervisorCoaching"></canvas></div>
+                  <div class="sup-table">
+                    <table class="table" id="supCoachTable">
+                      <thead></thead>
+                      <tbody></tbody>
+                    </table>
+                  </div>
+                </div>
+              </section>
+            </section>
+
+            <section class="dash-page" data-page="class">
+              <div class="page-head">
+                <div>
+                  <div class="page-title">Class Analysis</div>
+                  <div class="page-desc muted">Contribution and capped target achievement by class group.</div>
+                </div>
+              </div>
+
+              <section class="card class-panel">
+        <div class="card-head small">
+          <h3>Class Analysis</h3>
+          <div class="muted tiny">Maintain (HH/HM/MH) • Gain (MM/ML) • Invest (HL) • Others (LL/LM/LH)</div>
+        </div>
+        <div class="class-pies">
+          <div class="class-pie-card">
+            <div class="donut-title">Customer Contribution by Group</div>
+            <div class="class-pie-wrap"><canvas id="chartClassContribution"></canvas></div>
+          </div>
+          <div class="class-pie-card">
+            <div class="donut-title">Target Achievement by Group (Capped)</div>
+            <div class="gauge-grid" id="classGaugeGrid"></div>
+          </div>
+        </div>
+
+        <div class="class-grid" id="classGrid"></div>
+        <div class="muted tiny class-note" id="classNote"></div>
+      </section>
+            </section>
+
+            <section class="dash-page" data-page="specialty">
+              <div class="page-head">
+                <div>
+                  <div class="page-title">Specialty Allocation</div>
+                  <div class="page-desc muted">Target vs capped actual allocation and count contribution.</div>
+                </div>
+              </div>
+<section class="charts-grid">
+        <div class="card chart-card">
+          <div class="card-head small">
+            <h3>Specialty Time Allocated <span class="muted">(Target)</span></h3>
+            <div class="muted tiny">Target visits by specialty ÷ total target visits</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartSpecTarget"></canvas></div>
+                    <div class="chart-legend" id="legendSpecTarget"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head small">
+            <h3>Specialty Time Allocated <span class="muted">(Actual capped)</span></h3>
+            <div class="muted tiny">MIN(Actual,Target) by specialty ÷ total capped actual</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartSpecActualCapped"></canvas></div>
+                    <div class="chart-legend" id="legendSpecActualCapped"></div>
+        </div>
+
+        <div class="card chart-card">
+          <div class="card-head small">
+            <h3>Specialty Count Contribution</h3>
+            <div class="muted tiny">Unique customers by specialty ÷ total unique customers</div>
+          </div>
+          <div class="chart-wrap"><canvas id="chartSpecCount"></canvas></div>
+                    <div class="chart-legend" id="legendSpecCount"></div>
+        </div>
+      </section>
+            </section>
+
+            <section class="dash-page" data-page="breakdowns">
+              <div class="page-head">
+                <div>
+                  <div class="page-title">Breakdowns</div>
+                  <div class="page-desc muted">Slice performance by country, team, rep, specialty, and class.</div>
+                </div>
+              </div>
+
+              <section class="card breakdowns">
+        <div class="break-head">
+          <div class="break-title">Breakdowns</div>
+          <div class="tabs" id="breakTabs">
+            <button class="tab active" data-tab="country">Country</button>
+            <button class="tab" data-tab="team">Team</button>
+            <button class="tab" data-tab="rep">Med Rep</button>
+            <button class="tab" data-tab="specialty">Specialty</button>
+            <button class="tab" data-tab="class">Class</button>
+            <button class="tab" data-tab="quality">Data Quality</button>
+          </div>
+        </div>
+
+        <div class="break-body">
+          <div class="break-grid" id="breakGrid">
+            <div class="break-left">
+              <div class="muted tiny" id="breakSubtitle">Top items (Achievement % capped)</div>
+              <div class="chart-wrap tall"><canvas id="chartTopBar"></canvas></div>
+            </div>
+
+            <div class="break-right">
+              <div class="table-wrap">
+                <table class="table" id="breakTable">
+                  <thead></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <div class="quality-panel hidden" id="qualityPanel">
+            <div class="quality-grid">
+              <div class="mini-card">
+                <div class="mini-title">Rows loaded</div>
+                <div class="mini-big" id="qRows">—</div>
+                <div class="mini-sub muted">After parsing & aggregation</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-title">Unique customers</div>
+                <div class="mini-big" id="qCustomers">—</div>
+                <div class="mini-sub muted">In current scope</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-title">Detected columns</div>
+                <div class="mini-sub muted" id="qCols">—</div>
+              </div>
+              <div class="mini-card">
+                <div class="mini-title">Warnings</div>
+                <div class="mini-sub muted" id="qWarn">—</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+            </section>
+</section>
+          </div>
+
+          <footer class="footer footer-dash">
+            <div class="muted">Export PPTX includes KPI tiles, specialty charts, and all breakdown tables (paginated if long).</div>
+            <div class="muted">Prepared by <span class="signature">Azhar Said</span></div>
+          </footer>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div class="protected-bar" id="protectedBar">
+    <div class="pb-left">Export PPTX downloads all dashboard pages based on the current filters.</div>
+    <div class="pb-right">Prepared by <span class="signature">Azhar Said</span></div>
+  </div>
+
+  <div class="toast-host" id="toastHost" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Libraries -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0"></script>
+
+  <!-- PPTX export (local first; CDN fallback) -->
+  <script src="./libs/pptxgen.bundle.js"></script>
+  <script>
+    (function(){
+      if (!window.PptxGenJS) {
+        var s = document.createElement('script');
+        s.src = 'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js';
+        s.crossOrigin = 'anonymous';
+        document.head.appendChild(s);
+      }
+    })();
+  </script>
+
+  <script src="./script.js?v=110"></script>
+
+</body>
+</html>
